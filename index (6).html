@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Alan's Wordle 🏀</title>
+<meta name="twitter:title" content="Alan's Wordle 🏀">
+<meta name="twitter:description" content="A Wordle made with love for Alan's 74th birthday — every word chosen just for him.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Clear+Sans:wght@400;700&family=Bitter:wght@800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --color-correct: #2e62d8;        /* hero colour — tiles, keys, buttons */
+  --color-correct-dark: #234fb8;   /* banner gradient end */
+  --color-present: #f58426;
+  --color-absent: #787c7e;
+  --color-bg: #ffffff;
+  --color-correct-ring: rgba(46, 98, 216, 0.55);  /* selected-tile outline */
+  --color-correct-tint: rgba(46, 98, 216, 0.06);  /* selected-tile fill */
+  --color-tile-border: #d3d6da;
+  --color-tile-border-filled: #878a8c;
+  --color-text: #1a1a1b;
+  --color-header-border: #d3d6da;
+  --color-key-bg: #d3d6da;
+  --color-key-text: #1a1a1b;
+  --gap: 5px;
+  --board-gap: 8px; /* gap between day-counter bottom and board top */
+  --kb-gap: 8px;    /* gap between board bottom and keyboard top */
+}
+
+html { font: -apple-system-body; }   /* picks up the iOS text-size setting */
+html, body {
+  height: 100%;
+}
+
+body {
+  font-family: 'Clear Sans', 'Helvetica Neue', Arial, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+/* HEADER */
+header {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  border-bottom: 1px solid var(--color-header-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 16px 4px;
+  flex-shrink: 0;
+}
+@media (min-height: 700px) {
+  header { padding: 10px 16px 6px; }
+  header h1 { font-size: 2.2rem; }
+}
+@media (min-height: 800px) {
+  header { padding: 14px 16px 8px; }
+  .birthday-banner { padding: 7px 16px; font-size: 14px; }
+  header h1 { font-size: 2.4rem; }
+}
+@media (min-height: 900px) {
+  header { padding: 18px 16px 10px; }
+  .birthday-banner { padding: 9px 16px; font-size: 15px; }
+  header h1 { font-size: 2.6rem; }
+}
+.birthday-badge {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--color-correct);
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+header h1 {
+  font-family: 'Bitter', Georgia, serif;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  line-height: 1;
+}
+
+/* BIRTHDAY BANNER */
+.birthday-banner {
+  width: 100%;
+  max-width: 500px;
+  background: linear-gradient(135deg, var(--color-correct) 0%, var(--color-correct-dark) 100%);
+  color: white;
+  text-align: center;
+  padding: 4px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+
+/* GAME WRAPPER — single container, fills all remaining space after header+banner */
+#game-wrapper {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 500px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* DAY COUNTER */
+.day-counter {
+  font-size: 0.85rem;
+  color: #444;
+  letter-spacing: 0.03em;
+  width: 100%;
+  max-width: 500px;
+  text-align: center;
+  padding: 6px 0 4px;
+  flex-shrink: 0;
+  background: var(--color-bg);
+}
+
+/* BOARD AREA — just centers the board */
+#board-area {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 12px;
+  box-sizing: border-box;
+}
+
+/* BOARD — sized by JS, centered */
+#board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  flex-shrink: 0;
+}
+
+.row {
+  display: flex;
+  flex-direction: row;
+  gap: var(--gap);
+}
+
+.tile {
+  border: 2px solid var(--color-tile-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-text);
+  transition: border-color 0.1s;
+  user-select: none;
+}
+.tile[data-letter] { border-color: var(--color-tile-border-filled); }
+.tile.selected {
+  border-color: var(--color-correct-ring) !important;
+  background: var(--color-correct-tint);
+}
+.row.active .tile { cursor: pointer; }
+.tile.pop { animation: pop 0.1s ease; }
+@keyframes pop {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+.tile.shake { animation: shake 0.5s ease; }
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  20%     { transform: translateX(-6px); }
+  40%     { transform: translateX(6px); }
+  60%     { transform: translateX(-4px); }
+  80%     { transform: translateX(4px); }
+}
+.tile.flip { animation: flip 0.5s ease forwards; }
+@keyframes flip {
+  0%   { transform: rotateX(0); }
+  50%  { transform: rotateX(-90deg); background: transparent; border-color: transparent; }
+  100% { transform: rotateX(0); }
+}
+.tile[data-state="correct"] { background: var(--color-correct); border-color: var(--color-correct); color: white; }
+
+.tile[data-state="present"] { background: var(--color-present); border-color: var(--color-present); color: white; }
+.tile[data-state="absent"]  { background: var(--color-absent);  border-color: var(--color-absent);  color: white; }
+
+/* KEYBOARD */
+#keyboard {
+  width: 100%;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 0 max(env(safe-area-inset-bottom), 10px);
+}
+
+/* Standalone home-screen app only — extra padding for comfortable tapping */
+@media all and (display-mode: standalone) {
+  #keyboard {
+    padding: 0 0 calc(env(safe-area-inset-bottom) + 10px);
+  }
+}
+.key-row {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+.key {
+  height: 46px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: var(--color-key-bg);
+  color: var(--color-key-text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  -webkit-text-stroke: 0.4px currentColor;   /* a touch heavier than regular, lighter than bold */
+  cursor: pointer;
+  text-transform: uppercase;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background 0.1s;
+}
+.key.wide {
+  max-width: 80px;
+  font-size: 12px;
+  flex: 2;
+}
+.key.wide[data-key="⌫"] {
+  font-size: 0;
+}
+.key.wide[data-key="⌫"] svg {
+  width: 20px;
+  height: 20px;
+  stroke: var(--color-key-text);
+}
+.key[data-state="absent"] .key.wide[data-key="⌫"] svg,
+.key[data-state="correct"] .key.wide[data-key="⌫"] svg,
+.key[data-state="present"] .key.wide[data-key="⌫"] svg { stroke: white; }
+.key[data-state="correct"] { background: var(--color-correct); color: white; }
+.key[data-state="present"] { background: var(--color-present); color: white; }
+.key[data-state="absent"]  { background: var(--color-absent);  color: white; }
+.key:active { filter: brightness(0.9); }
+
+/* Short viewports */
+@media (max-height: 600px) {
+  #keyboard { gap: 4px; }
+  .key-row { gap: 4px; }
+}
+
+/* KEY MAGNIFIER — big letter above the finger, like the iPhone keyboard */
+#key-pop {
+  position: fixed;
+  z-index: 900;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #1a1a1b;
+  border: 2px solid #878a8c;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+  font-size: 48px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+/* TEXT-SIZE TOGGLE */
+#text-size-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: 1px;
+  padding: 6px 10px;
+  border: 1.5px solid #d3d6da;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1a1a1b;
+  font-family: Georgia, serif;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#text-size-btn .sm { font-size: 14px; }
+#text-size-btn .lg { font-size: 22px; }
+#text-size-btn[aria-pressed="true"] { background: var(--color-correct); border-color: var(--color-correct); color: #ffffff; }
+html.big-text .modal h2          { font-size: 1.9rem; }
+html.big-text .modal p           { font-size: 1.4rem; }
+html.big-text .modal .word-meaning { font-size: 1.5rem; }
+html.big-text .modal .answer-reveal { font-size: 2.3rem; }
+html.big-text .word-count-info   { font-size: 1.15rem; }
+html.big-text .btn               { font-size: 1.4rem; }
+html.big-text .toast             { font-size: 1.4rem; }
+
+/* TOAST */
+#toast-container {
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  background: #1a1a1b;
+  color: white;
+  padding: 10px 18px;
+  border-radius: 4px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  animation: fadeToast 1.8s ease forwards;
+}
+@keyframes fadeToast {
+  0%   { opacity: 0; transform: translateY(-10px); }
+  15%  { opacity: 1; transform: translateY(0); }
+  70%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* MODAL */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(255,255,255,0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 500;
+  padding: 16px;
+}
+.modal {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 40px rgba(0,0,0,0.15);
+  padding: 32px 24px;
+  max-width: 420px;
+  width: 100%;
+  text-align: center;
+  max-height: 92dvh;
+  overflow-y: auto;   /* stays usable at very large text sizes */
+}
+.modal h2 {
+  font-family: 'Archivo Black', 'Arial Black', sans-serif;
+  font-size: 1.5rem;
+  margin-top: 8px;
+  margin-bottom: 8px;
+  color: var(--color-text);
+}
+.modal .answer-reveal {
+  font-size: 1.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--color-correct);
+  margin: 12px 0;
+}
+.modal p {
+  color: #222;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+.modal .word-meaning {
+  background: #f6f7f8;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 1.1rem;
+  color: #1a1a1b;
+  margin-bottom: 20px;
+  line-height: 1.5;
+  text-align: left;
+}
+.btn {
+  background: var(--color-correct);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 16px 28px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  width: 100%;
+  font-family: inherit;
+}
+.btn:hover { filter: brightness(0.95); }
+
+.intro-emoji { font-size: 3rem; margin-bottom: 12px; }
+.word-count-info {
+  font-size: 0.9rem;
+  color: #444;
+  margin-top: 6px;
+}
+.photo-placeholder {
+  width: 106px;
+  height: 106px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+  margin: 0 auto 16px;
+  overflow: hidden;
+}
+.photo-placeholder img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+</style>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2ZmZmZmZiIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUwLDUwKSBzY2FsZSgwLjg4KSB0cmFuc2xhdGUoLTUwLC01MCkiPjxjaXJjbGUgY3g9IjUwIiBjeT0iNTAiIHI9IjM4IiBmaWxsPSIjZjU4NDI2IiBzdHJva2U9IiMyZTYyZDgiIHN0cm9rZS13aWR0aD0iMyIvPgogIDxwYXRoIGQ9Ik0xMiA1MCBIODggTTUwIDEyIFY4OCIgc3Ryb2tlPSIjMmU2MmQ4IiBzdHJva2Utd2lkdGg9IjIuMiIgZmlsbD0ibm9uZSIvPgogIDxwYXRoIGQ9Ik0yNCAyMiBDMzggMzYgMzggNjQgMjQgNzggTTc2IDIyIEM2MiAzNiA2MiA2NCA3NiA3OCIgc3Ryb2tlPSIjMmU2MmQ4IiBzdHJva2Utd2lkdGg9IjIuMiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjwvc3ZnPg==">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<script>
+  // Register inline web app manifest
+  const manifestData = '{\n  "name": "Alan\'s Wordle",\n  "short_name": "Alan\'s Wordle",\n  "description": "Alan\'s 74th Birthday Edition",\n  "start_url": "/",\n  "display": "standalone",\n  "background_color": "#ffffff",\n  "theme_color": "#2e62d8",\n  "orientation": "portrait",\n  "icons": [\n    {\n      "src": "https://alanswordle.com/icon-192.png",\n      "sizes": "192x192",\n      "type": "image/png"\n    },\n    {\n      "src": "https://alanswordle.com/icon-512.png",\n      "sizes": "512x512",\n      "type": "image/png"\n    },\n    {\n      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2ZmZmZmZiIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUwLDUwKSBzY2FsZSgwLjg4KSB0cmFuc2xhdGUoLTUwLC01MCkiPjxjaXJjbGUgY3g9IjUwIiBjeT0iNTAiIHI9IjM4IiBmaWxsPSIjZjU4NDI2IiBzdHJva2U9IiMyZTYyZDgiIHN0cm9rZS13aWR0aD0iMyIvPgogIDxwYXRoIGQ9Ik0xMiA1MCBIODggTTUwIDEyIFY4OCIgc3Ryb2tlPSIjMmU2MmQ4IiBzdHJva2Utd2lkdGg9IjIuMiIgZmlsbD0ibm9uZSIvPgogIDxwYXRoIGQ9Ik0yNCAyMiBDMzggMzYgMzggNjQgMjQgNzggTTc2IDIyIEM2MiAzNiA2MiA2NCA3NiA3OCIgc3Ryb2tlPSIjMmU2MmQ4IiBzdHJva2Utd2lkdGg9IjIuMiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjwvc3ZnPg==",\n      "sizes": "any",\n      "type": "image/svg+xml",\n      "purpose": "any maskable"\n    }\n  ]\n}';
+  const blob = new Blob([manifestData], {type: 'application/json'});
+  const manifestURL = URL.createObjectURL(blob);
+  const link = document.createElement('link');
+  link.rel = 'manifest';
+  link.href = manifestURL;
+  document.head.appendChild(link);
+</script>
+<!-- Open Graph / link preview -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://alanswordle.com/">
+<meta property="og:title" content="Alan's Wordle 🏀">
+<meta property="og:description" content="A new word every day, hand-picked with love. Happy 74th, Alan!">
+<meta property="og:image" content="https://alanswordle.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://alanswordle.com/og-image.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Alan's Wordle">
+<meta name="theme-color" content="#2e62d8">
+</head>
+<body>
+
+<div id="toast-container"></div>
+<div id="key-pop" aria-hidden="true"></div>
+
+<!-- INTRO MODAL -->
+<div class="modal-overlay" id="intro-modal" style="display:none;">
+  <div class="modal">
+    <div class="photo-placeholder" id="hero-photo"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2ZmZmZmZiIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUwLDUwKSBzY2FsZSgwLjg4KSB0cmFuc2xhdGUoLTUwLC01MCkiPjxjaXJjbGUgY3g9IjUwIiBjeT0iNTAiIHI9IjM4IiBmaWxsPSIjZjU4NDI2IiBzdHJva2U9IiMyZTYyZDgiIHN0cm9rZS13aWR0aD0iMyIvPgogIDxwYXRoIGQ9Ik0xMiA1MCBIODggTTUwIDEyIFY4OCIgc3Ryb2tlPSIjMmU2MmQ4IiBzdHJva2Utd2lkdGg9IjIuMiIgZmlsbD0ibm9uZSIvPgogIDxwYXRoIGQ9Ik0yNCAyMiBDMzggMzYgMzggNjQgMjQgNzggTTc2IDIyIEM2MiAzNiA2MiA2NCA3NiA3OCIgc3Ryb2tlPSIjMmU2MmQ4IiBzdHJva2Utd2lkdGg9IjIuMiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjwvc3ZnPg==" alt="Alan" style="width:100%;height:100%;object-fit:contain;" /></div>
+    <h2>Happy 74th, Alan!</h2>
+    <p style="font-size:15px; font-weight:700; color: var(--color-correct); margin-bottom:8px;">We love you!</p>
+    <!-- PLACEHOLDER copy -->
+    <p>We made you your very own Wordle — every word was chosen just for you. 74 years of Alan, one word at a time. 🏀</p>
+    <div class="word-count-info">A new word every day • All words hand-picked with love</div>
+    <br>
+    <button class="btn" onclick="closeIntro()">Let's Play!</button>
+  </div>
+</div>
+
+<!-- END MODAL -->
+<div class="modal-overlay" id="end-modal" style="display:none;">
+  <div class="modal">
+    <h2 id="end-title">🎉 You got it!</h2>
+    <div class="answer-reveal" id="end-answer"></div>
+    <div class="word-meaning" id="end-meaning"></div>
+    <button class="btn" onclick="closeEndModal()">Play Again Tomorrow</button>
+  </div>
+</div>
+
+<header>
+  <h1>Wordle</h1>
+  <button id="text-size-btn" aria-pressed="false" aria-label="Larger letters" onclick="toggleBigText()"><span class="sm">A</span><span class="lg">A</span></button>
+</header>
+
+<div class="birthday-banner">
+  🏀 Alan's 74th Birthday Edition
+</div>
+<div class="day-counter" id="day-counter"></div>
+
+<div id="game-wrapper">
+  <div id="board-area"><div id="board"></div></div>
+  <div id="keyboard"></div>
+</div>
+
+<script>
+// ── STALE-CACHE SELF-CORRECTION ─────────────────────────────────────────────
+// Runs FIRST before anything else. Mobile Safari caches HTML aggressively.
+// We detect a stale load by comparing today's real date against what was stored
+// in localStorage on the last successful load. If they differ, redirect to a
+// fresh URL (with today's date as a query param) which Safari treats as new.
+// This must run before loadState() to prevent a stale game from being restored.
+(function checkForStaleCache() {
+  if (window.location.protocol === 'file:') return;
+  const n = new Date();
+  const stamp = `${n.getFullYear()}${String(n.getMonth()+1).padStart(2,'0')}${String(n.getDate()).padStart(2,'0')}`;
+  const KEY = 'alans-wordle-day-stamp';
+  let stored;
+  try { stored = localStorage.getItem(KEY); } catch(e) {}
+  // If we have a stored stamp and it doesn't match today, this HTML is stale.
+  // Redirect to /?d=YYYYMMDD — Safari fetches fresh HTML for new URLs.
+  if (stored && stored !== stamp) {
+    try { localStorage.setItem(KEY, stamp); } catch(e) {}
+    window.location.replace('/?d=' + stamp);
+    return;
+  }
+  try { localStorage.setItem(KEY, stamp); } catch(e) {}
+})();
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ════════════════════════════════════════════════════════════════════════════
+//  CONFIG — everything person-specific lives here.
+//  Two things live OUTSIDE this block: the <meta> tags in <head> (they have to
+//  be static so link previews work) and --color-correct in the CSS up top.
+// ════════════════════════════════════════════════════════════════════════════
+const CONFIG = {
+  age:      74,
+  birthday: { year: 2027, month: 1, day: 10 },   // Jan 10 2027 (month is 1–12)
+  countdownCount: 35                            // countdown words at end of WORD_LIST
+};
+
+// WORD_LIST layout:
+//   First (length - countdownCount) entries → the main words, one per day
+//     starting on his birthday, then looping back to the start.
+//   Last `countdownCount` entries → the days immediately BEFORE the birthday.
+//
+//   Every word must be exactly 5 letters, uppercase. The main-word count should
+//   equal CONFIG.age (74) — the console will tell you if it doesn't.
+const WORD_LIST = [
+  // ── MAIN WORDS (day 1 = his birthday) — PLACEHOLDERS ──────────────
+  { word: "CHEER",  meaning: "Placeholder message for CHEER." },
+  { word: "SMILE",  meaning: "Placeholder message for SMILE." },
+  { word: "LAUGH",  meaning: "Placeholder message for LAUGH." },
+  { word: "HEART",  meaning: "Placeholder message for HEART." },
+  { word: "GRAND",  meaning: "Placeholder message for GRAND." },
+  { word: "PROUD",  meaning: "Placeholder message for PROUD." },
+  { word: "TOAST",  meaning: "Placeholder message for TOAST." },
+  { word: "MUSIC",  meaning: "Placeholder message for MUSIC." },
+  { word: "BOOKS",  meaning: "Placeholder message for BOOKS." },
+  { word: "STORY",  meaning: "Placeholder message for STORY." },
+  { word: "TRAIL",  meaning: "Placeholder message for TRAIL." },
+  { word: "BEACH",  meaning: "Placeholder message for BEACH." },
+  { word: "OCEAN",  meaning: "Placeholder message for OCEAN." },
+  { word: "TRAIN",  meaning: "Placeholder message for TRAIN." },
+  { word: "PLANE",  meaning: "Placeholder message for PLANE." },
+  { word: "COAST",  meaning: "Placeholder message for COAST." },
+  { word: "RIVER",  meaning: "Placeholder message for RIVER." },
+  { word: "FIELD",  meaning: "Placeholder message for FIELD." },
+  { word: "GAMES",  meaning: "Placeholder message for GAMES." },
+  { word: "CARDS",  meaning: "Placeholder message for CARDS." },
+  { word: "CHESS",  meaning: "Placeholder message for CHESS." },
+  { word: "SPORT",  meaning: "Placeholder message for SPORT." },
+  { word: "COACH",  meaning: "Placeholder message for COACH." },
+  { word: "TEAMS",  meaning: "Placeholder message for TEAMS." },
+  { word: "SCORE",  meaning: "Placeholder message for SCORE." },
+  { word: "PITCH",  meaning: "Placeholder message for PITCH." },
+  { word: "WATCH",  meaning: "Placeholder message for WATCH." },
+  { word: "TABLE",  meaning: "Placeholder message for TABLE." },
+  { word: "CHAIR",  meaning: "Placeholder message for CHAIR." },
+  { word: "HOUSE",  meaning: "Placeholder message for HOUSE." },
+  { word: "PORCH",  meaning: "Placeholder message for PORCH." },
+  { word: "GRILL",  meaning: "Placeholder message for GRILL." },
+  { word: "BREAD",  meaning: "Placeholder message for BREAD." },
+  { word: "PIZZA",  meaning: "Placeholder message for PIZZA." },
+  { word: "BAGEL",  meaning: "Placeholder message for BAGEL." },
+  { word: "LUNCH",  meaning: "Placeholder message for LUNCH." },
+  { word: "FEAST",  meaning: "Placeholder message for FEAST." },
+  { word: "SWEET",  meaning: "Placeholder message for SWEET." },
+  { word: "HONEY",  meaning: "Placeholder message for HONEY." },
+  { word: "LEMON",  meaning: "Placeholder message for LEMON." },
+  { word: "PEACH",  meaning: "Placeholder message for PEACH." },
+  { word: "APPLE",  meaning: "Placeholder message for APPLE." },
+  { word: "GRAPE",  meaning: "Placeholder message for GRAPE." },
+  { word: "MAPLE",  meaning: "Placeholder message for MAPLE." },
+  { word: "CEDAR",  meaning: "Placeholder message for CEDAR." },
+  { word: "STONE",  meaning: "Placeholder message for STONE." },
+  { word: "BRICK",  meaning: "Placeholder message for BRICK." },
+  { word: "PAINT",  meaning: "Placeholder message for PAINT." },
+  { word: "BRUSH",  meaning: "Placeholder message for BRUSH." },
+  { word: "CRAFT",  meaning: "Placeholder message for CRAFT." },
+  { word: "TOOLS",  meaning: "Placeholder message for TOOLS." },
+  { word: "SHELF",  meaning: "Placeholder message for SHELF." },
+  { word: "CLOCK",  meaning: "Placeholder message for CLOCK." },
+  { word: "RADIO",  meaning: "Placeholder message for RADIO." },
+  { word: "PHOTO",  meaning: "Placeholder message for PHOTO." },
+  { word: "FRAME",  meaning: "Placeholder message for FRAME." },
+  { word: "VISIT",  meaning: "Placeholder message for VISIT." },
+  { word: "TRIPS",  meaning: "Placeholder message for TRIPS." },
+  { word: "ROUTE",  meaning: "Placeholder message for ROUTE." },
+  { word: "GUIDE",  meaning: "Placeholder message for GUIDE." },
+  { word: "WORLD",  meaning: "Placeholder message for WORLD." },
+  { word: "GLOBE",  meaning: "Placeholder message for GLOBE." },
+  { word: "SHARP",  meaning: "Placeholder message for SHARP." },
+  { word: "SMART",  meaning: "Placeholder message for SMART." },
+  { word: "WITTY",  meaning: "Placeholder message for WITTY." },
+  { word: "JOKES",  meaning: "Placeholder message for JOKES." },
+  { word: "PRIDE",  meaning: "Placeholder message for PRIDE." },
+  { word: "TRUST",  meaning: "Placeholder message for TRUST." },
+  { word: "FAITH",  meaning: "Placeholder message for FAITH." },
+  { word: "GRACE",  meaning: "Placeholder message for GRACE." },
+  { word: "BRAVE",  meaning: "Placeholder message for BRAVE." },
+  { word: "WALKS",  meaning: "Placeholder message for WALKS." },
+  { word: "FRESH",  meaning: "Placeholder message for FRESH." },
+  { word: "LOVED",  meaning: "Placeholder message for LOVED." },
+
+  // ── COUNTDOWN (the 35 days before the birthday, earliest first) ──────────
+  { word: "DEALS",  meaning: "The countdown is on! Shuffle up and deal 🃏" },
+  { word: "LATKE",  meaning: "Happy Hanukkah! 🕎 Fried, crispy, and worth every bite." },
+  { word: "CHIPS",  meaning: "Stack 'em high 🪙" },
+  { word: "POKER",  meaning: "Keep that poker face 😐" },
+  { word: "TWIST",  meaning: "Hit me! Or, if you prefer the Beatles, twist and shout 🎸" },
+  { word: "BOGEY",  meaning: "Hey, it beats a double bogey ⛳" },
+  { word: "SPURS",  meaning: "Saddle up, partner 🤠" },
+  { word: "DEUCE",  meaning: "Deuces wild ✌️" },
+  { word: "PUTTS",  meaning: "Sink it ⛳" },
+  { word: "HORSE",  meaning: "Every good western needs one 🐎" },
+  { word: "FLUSH",  meaning: "Five of a suit, a flush beats a straight ♥️" },
+  { word: "DRIVE",  meaning: "Grip it and rip it 🏌️" },
+  { word: "SPLIT",  meaning: "Always split aces and eights ♠️" },
+  { word: "RANCH",  meaning: "Home on the range 🏜️" },
+  { word: "STAKE",  meaning: "High-stakes Wordle 💰" },
+  { word: "IRONS",  meaning: "Pick your club 🏌️" },
+  { word: "ROYAL",  meaning: "Royal flush, the dream hand 👑" },
+  { word: "ABBEY",  meaning: "Abbey Road, anyone? 🎸" },
+  { word: "POSSE",  meaning: "Round up the posse 🤠" },
+  { word: "MOVIE",  meaning: "Chinese food and a movie: the classic December 25th double feature 🥡🎬" },
+  { word: "CADDY",  meaning: "Every golfer needs a good one ⛳" },
+  { word: "BLUFF",  meaning: "Is he bluffing? You never know 😏" },
+  { word: "WAGON",  meaning: "Circle the wagons 🤠" },
+  { word: "GREEN",  meaning: "On the green in two ⛳" },
+  { word: "STAND",  meaning: "Seventeen? Stand 🃏" },
+  { word: "COUNT",  meaning: "Counting down to midnight 🎆" },
+  { word: "BEGIN",  meaning: "Happy New Year! A fresh start 🎉" },
+  { word: "VINYL",  meaning: "Put on a record 🎶" },
+  { word: "WAGER",  meaning: "Place your bets 🎲" },
+  { word: "EAGLE",  meaning: "Two under par 🦅" },
+  { word: "DICEY",  meaning: "Things are getting dicey 🎲" },
+  { word: "SEVEN",  meaning: "Lucky number seven 🎲" },
+  { word: "PARTY",  meaning: "🎉 Three days to go! The party is almost here!" },
+  { word: "READY",  meaning: "✨ Two days! Are you ready? We are!" },
+  { word: "HAPPY",  meaning: "😊 One more sleep, tomorrow's the day! 🏀" },
+];
+
+const COUNTDOWN_COUNT = CONFIG.countdownCount;
+const MAIN_COUNT      = WORD_LIST.length - COUNTDOWN_COUNT;
+const BIRTHDAY        = new Date(CONFIG.birthday.year, CONFIG.birthday.month - 1, CONFIG.birthday.day);
+
+// Sanity checks — console only, never shown to him
+WORD_LIST.forEach((w, i) => {
+  if (!/^[A-Z]{5}$/.test(w.word)) console.warn(`Word ${i + 1} ("${w.word}") is not 5 uppercase letters.`);
+});
+if (MAIN_COUNT !== CONFIG.age) {
+  console.warn(`${MAIN_COUNT} main words, but CONFIG.age is ${CONFIG.age}. Add or remove words so they match.`);
+}
+
+// All valid words for gameplay purposes
+const validWords = WORD_LIST.filter(w => w.word.length === 5);
+
+// Use local midnight to ensure day rolls over correctly in user's timezone
+function getLocalDayIndex() {
+  const now = new Date();
+  const localMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const raw = Math.round((localMidnight - BIRTHDAY) / (1000 * 60 * 60 * 24));
+
+  if (raw >= 0) {
+    // Birthday and after: cycle through the main words
+    return raw % MAIN_COUNT;
+  } else {
+    // Before the birthday: walk the countdown words, earliest first.
+    // Anything earlier than the countdown window shows the first countdown word.
+    const countdownIndex = MAIN_COUNT + Math.max(raw + COUNTDOWN_COUNT, 0);
+    return Math.min(countdownIndex, WORD_LIST.length - 1);
+  }
+}
+
+const dayIndex = getLocalDayIndex();
+const todayEntry = validWords[dayIndex];
+const TARGET  = todayEntry.word;
+const MEANING = todayEntry.meaning;
+
+// Store today's date string so we can detect midnight rollover
+// Build YYYY-MM-DD without relying on locale (en-CA not guaranteed on all devices)
+const _d = new Date();
+const todayDateStr = `${_d.getFullYear()}-${String(_d.getMonth()+1).padStart(2,'0')}-${String(_d.getDate()).padStart(2,'0')}`;
+
+let VALID_GUESSES = new Set(validWords.map(w => w.word));
+
+fetch('https://raw.githubusercontent.com/tabatkins/wordle-list/main/words')
+  .then(r => r.text())
+  .then(text => {
+    text.trim().split('\n').forEach(w => {
+      const word = w.trim().toUpperCase();
+      if (word.length === 5) VALID_GUESSES.add(word);
+    });
+  })
+  .catch(() => console.warn('Extended word list unavailable, using built-in fallback.'));
+
+const MAX_GUESSES = 6;
+const WORD_LENGTH = 5;
+const GAP = 5;
+
+let currentRow     = 0;
+let currentCol     = 0;
+let currentGuess   = Array(WORD_LENGTH).fill('');  // one slot per box; '' = empty
+let gameOver       = false;
+let revealInProgress = false;
+
+// PERSISTENCE - saves date alongside state, only restores if date matches today
+const SAVE_KEY = 'alans-wordle-state-v1';
+
+function saveState() {
+  const rowData = [];
+  for (let r = 0; r < MAX_GUESSES; r++) {
+    const row = [];
+    for (let c = 0; c < WORD_LENGTH; c++) {
+      const tile = tiles[r] && tiles[r][c];
+      if (!tile) { row.push({ letter: '', state: '' }); continue; }
+      row.push({ letter: tile.textContent || '', state: tile.dataset.state || '' });
+    }
+    rowData.push(row);
+  }
+  const keyStates = {};
+  Object.entries(keyEl).forEach(([k, el]) => {
+    if (el.dataset.state) keyStates[k] = el.dataset.state;
+  });
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      date: todayDateStr,
+      dayIndex,
+      currentRow, gameOver, rowData, keyStates
+    }));
+  } catch(e) {}
+}
+
+function loadState() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch(e) {}
+  // Reject if no save, wrong date, or wrong dayIndex
+  if (!saved || saved.date !== todayDateStr || saved.dayIndex !== dayIndex) {
+    localStorage.removeItem(SAVE_KEY); // wipe stale data
+    return false;
+  }
+  saved.rowData.forEach((row, r) => {
+    row.forEach(({ letter, state }, c) => {
+      const tile = tiles[r] && tiles[r][c];
+      if (!tile) return;
+      if (letter) { tile.textContent = letter; tile.dataset.letter = letter; }
+      if (state)  { tile.dataset.state = state; }
+    });
+  });
+  Object.entries(saved.keyStates || {}).forEach(([k, state]) => {
+    if (keyEl[k]) keyEl[k].dataset.state = state;
+  });
+  currentRow   = saved.currentRow || 0;
+  currentCol   = 0;
+  currentGuess = Array(WORD_LENGTH).fill('');
+  gameOver     = saved.gameOver || false;
+  return true;
+}
+
+// Build board
+const boardEl = document.getElementById('board');
+const tiles = [];
+for (let r = 0; r < MAX_GUESSES; r++) {
+  const rowEl = document.createElement('div');
+  rowEl.className = 'row';
+  const rowTiles = [];
+  for (let c = 0; c < WORD_LENGTH; c++) {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    // Tap a box in the current row to fill it in, in any order
+    tile.addEventListener('click', () => {
+      if (gameOver || revealInProgress || r !== currentRow) return;
+      currentCol = c;
+      renderCursor();
+    });
+    rowEl.appendChild(tile);
+    rowTiles.push(tile);
+  }
+  boardEl.appendChild(rowEl);
+  tiles.push(rowTiles);
+}
+
+// Build keyboard
+const KEYS = [
+  ['Q','W','E','R','T','Y','U','I','O','P'],
+  [null,'A','S','D','F','G','H','J','K','L',null],
+  ['ENTER','Z','X','C','V','B','N','M','⌫']
+];
+const keyEl = {};
+const kb = document.getElementById('keyboard');
+KEYS.forEach(row => {
+  const rowEl = document.createElement('div');
+  rowEl.className = 'key-row';
+  row.forEach(k => {
+    if (k === null) {
+      const spacer = document.createElement('div');
+      spacer.style.flex = '0.5';
+      rowEl.appendChild(spacer);
+      return;
+    }
+    const btn = document.createElement('button');
+    btn.className = 'key' + (k.length > 1 || k === '⌫' ? ' wide' : '');
+    btn.dataset.key = k;
+    if (k === '⌫') {
+      btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>';
+    } else {
+      btn.textContent = k;
+    }
+    btn.addEventListener('click', () => handleKey(k));
+    rowEl.appendChild(btn);
+    keyEl[k] = btn;
+    if (/^[A-Z]$/.test(k)) {
+      btn.addEventListener('pointerdown', () => showKeyPop(btn, k));
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btn.addEventListener(ev, hideKeyPop));
+    }
+  });
+  kb.appendChild(rowEl);
+});
+
+// Load saved state after board + keyboard are built
+const hadSavedState = loadState();
+renderCursor();
+
+// Decide which modal to show:
+// - Never seen intro before → show intro
+// - Seen intro, game over → show end modal
+// - Seen intro, game in progress → show nothing (just play)
+const INTRO_KEY = 'alans-wordle-intro-seen';
+const hasSeenIntro = localStorage.getItem(INTRO_KEY) === 'true';
+
+if (!hasSeenIntro) {
+  document.getElementById('intro-modal').style.display = 'flex';
+} else if (hadSavedState && gameOver) {
+  const lastRow = currentRow - 1;
+  const won = lastRow >= 0 && tiles[lastRow] &&
+    tiles[lastRow].every(t => t.dataset.state === 'correct');
+  setTimeout(() => showEndModal(won), 300);
+}
+
+// Calculate raw day offset from epoch for display
+const _now = new Date();
+const _midnight = new Date(_now.getFullYear(), _now.getMonth(), _now.getDate());
+const rawOffset = Math.round((_midnight - BIRTHDAY) / (1000 * 60 * 60 * 24));
+const _daysToGo = -rawOffset;
+const wordLabel = rawOffset < 0
+  ? `${_daysToGo} day${_daysToGo === 1 ? '' : 's'} to go`
+  : `Word ${rawOffset % MAIN_COUNT + 1} of ${MAIN_COUNT}`;
+document.getElementById('day-counter').textContent =
+  `${wordLabel} • ${new Date().toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'})}`;
+
+function resizeBoard() {
+  const wrapper    = document.getElementById('game-wrapper');
+  const kbEl       = document.getElementById('keyboard');
+  const dayCounter = document.getElementById('day-counter');
+  const hdrEl      = document.querySelector('header');
+  const banEl      = document.querySelector('.birthday-banner');
+
+  const vvH    = window.visualViewport ? window.visualViewport.height * window.visualViewport.scale : window.innerHeight;
+  const fixedH = hdrEl.offsetHeight + banEl.offsetHeight + dayCounter.offsetHeight;
+  const gameH  = vvH - fixedH; // space for board + keyboard
+
+  // Size keyboard keys based on actual available game height
+  // Keys scale from 46px (small screens) to 58px (tall screens)
+  const keyH     = Math.min(Math.max(Math.round(gameH * 0.09), 50), 64);
+  const keyGap   = keyH >= 54 ? 7 : keyH >= 50 ? 6 : 5;
+  const keyFont  = keyH >= 56 ? 22 : 20;
+  const wideFont = keyH >= 56 ? 15 : 14;
+
+  kbEl.style.gap = keyGap + 'px';
+  kbEl.querySelectorAll('.key-row').forEach(r => r.style.gap = keyGap + 'px');
+  kbEl.querySelectorAll('.key').forEach(k => {
+    k.style.height = keyH + 'px';
+    k.style.fontSize = k.classList.contains('wide') ? wideFont + 'px' : keyFont + 'px';
+  });
+
+  // Now read actual keyboard height and size board from remainder
+  const kbH    = kbEl.offsetHeight;
+  const availH = gameH - kbH - 12;
+  const availW = wrapper.clientWidth;
+
+  const big       = document.documentElement.classList.contains('big-text');
+  const gap       = big ? 3 : GAP;                       // tighter gaps = slightly bigger tiles
+  boardEl.style.setProperty('--gap', gap + 'px');
+  const maxBoardW = Math.min(availW - (big ? 8 : 20), 400);   // clientWidth includes the side padding
+  const tileFromH = Math.floor((availH - 5 * gap) / MAX_GUESSES);
+  const tileFromW = Math.floor((maxBoardW - 4 * gap) / WORD_LENGTH);
+  const tileSize  = Math.min(tileFromH, tileFromW, 80);
+  const fontSize  = Math.max(Math.floor(tileSize * (big ? 0.74 : 0.56)), 18);
+
+  const boardW = WORD_LENGTH * tileSize + (WORD_LENGTH - 1) * gap;
+  const boardH = MAX_GUESSES * tileSize + (MAX_GUESSES - 1) * gap;
+
+  boardEl.style.width  = boardW + 'px';
+  boardEl.style.height = boardH + 'px';
+
+  boardEl.querySelectorAll('.row').forEach(row => {
+    row.style.height = tileSize + 'px';
+    row.querySelectorAll('.tile').forEach(tile => {
+      tile.style.width    = tileSize + 'px';
+      tile.style.height   = tileSize + 'px';
+      tile.style.fontSize = fontSize + 'px';
+      tile.style.flex     = 'none';
+    });
+  });
+}
+
+window.addEventListener('resize', resizeBoard);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', resizeBoard);
+}
+
+// Check for midnight rollover every minute — reload if day has changed
+setInterval(() => {
+  if (getLocalDayIndex() !== dayIndex) {
+    window.location.reload(true);
+  }
+}, 60000);
+
+// Fire multiple times — fonts + Android browser chrome settle over several frames
+requestAnimationFrame(() => requestAnimationFrame(resizeBoard));
+setTimeout(resizeBoard, 200);
+setTimeout(resizeBoard, 600);
+// ────────────────────────────────────────────────────────────────────────────
+
+function handleKey(key) {
+  if (gameOver || revealInProgress) return;
+  if (key === '⌫' || key === 'BACKSPACE') {
+    deleteLetter();
+  } else if (key === 'ENTER') {
+    submitGuess();
+  } else if (/^[A-Z]$/.test(key)) {
+    addLetter(key);
+  }
+}
+
+// Highlight the box the next letter will go into
+function renderCursor() {
+  document.querySelectorAll('.tile.selected').forEach(t => t.classList.remove('selected'));
+  document.querySelectorAll('.row.active').forEach(r => r.classList.remove('active'));
+  if (gameOver || currentRow >= MAX_GUESSES) return;
+  tiles[currentRow][0].parentElement.classList.add('active');
+  if (currentCol < WORD_LENGTH) tiles[currentRow][currentCol].classList.add('selected');
+}
+
+// Next empty box after `from`, wrapping to the start; WORD_LENGTH if the row is full
+function nextEmpty(from) {
+  for (let i = from; i < WORD_LENGTH; i++) if (!currentGuess[i]) return i;
+  for (let i = 0; i < from && i < WORD_LENGTH; i++) if (!currentGuess[i]) return i;
+  return WORD_LENGTH;
+}
+
+function addLetter(letter) {
+  if (currentCol >= WORD_LENGTH) return;          // row full, typing ahead does nothing
+  const tile = tiles[currentRow][currentCol];
+  tile.textContent = letter;
+  tile.dataset.letter = letter;
+  tile.classList.add('pop');
+  tile.addEventListener('animationend', () => tile.classList.remove('pop'), { once: true });
+  currentGuess[currentCol] = letter;
+  currentCol = nextEmpty(currentCol + 1);
+  renderCursor();
+}
+
+// Backspace: clear the selected box and step one box left.
+// If the selected box is empty (or nothing is selected), step left first and clear that box.
+function clearBox(c) {
+  const tile = tiles[currentRow][c];
+  tile.textContent = '';
+  delete tile.dataset.letter;
+  currentGuess[c] = '';
+}
+function deleteLetter() {
+  if (currentCol < WORD_LENGTH && currentGuess[currentCol]) {
+    clearBox(currentCol);
+    currentCol = Math.max(currentCol - 1, 0);
+  } else {
+    const c = Math.min(currentCol, WORD_LENGTH) - 1;
+    if (c < 0) return;
+    clearBox(c);
+    currentCol = c;
+  }
+  renderCursor();
+}
+
+function moveCursor(step) {
+  if (step > 0 && currentCol >= WORD_LENGTH - 1) return;   // already at the last box
+  currentCol = Math.max(0, Math.min(WORD_LENGTH - 1, Math.min(currentCol, WORD_LENGTH) + step));
+  renderCursor();
+}
+
+function submitGuess() {
+  if (currentGuess.some(l => !l)) {
+    // Row not full yet: Enter steps the selection one box right
+    if (currentCol < WORD_LENGTH - 1) { moveCursor(1); return; }
+    shakeRow(currentRow);
+    showToast("Not enough letters");
+    return;
+  }
+  const guess = currentGuess.join('');
+  if (!VALID_GUESSES.has(guess)) {
+    shakeRow(currentRow);
+    showToast("Not in word list");
+    return;
+  }
+  revealRow(currentRow, guess);
+}
+
+function revealRow(rowIdx, guess) {
+  revealInProgress = true;
+  tiles[rowIdx].forEach(t => t.classList.remove('selected'));
+  const result = evaluateGuess(guess);
+
+  result.forEach((state, i) => {
+    const tile = tiles[rowIdx][i];
+    setTimeout(() => {
+      tile.classList.add('flip');
+      setTimeout(() => {
+        tile.dataset.state = state;
+        updateKeyState(guess[i], state);
+      }, 250);
+      tile.addEventListener('animationend', () => tile.classList.remove('flip'), { once: true });
+    }, i * 300);
+  });
+
+  setTimeout(() => {
+    revealInProgress = false;
+    currentRow++;
+    currentCol = 0;
+    currentGuess = Array(WORD_LENGTH).fill('');
+
+    if (guess === TARGET) {
+      gameOver = true;
+      saveState();
+      setTimeout(() => showEndModal(true), 400);
+    } else if (currentRow >= MAX_GUESSES) {
+      gameOver = true;
+      saveState();
+      setTimeout(() => showEndModal(false), 400);
+    } else {
+      saveState();
+    }
+    renderCursor();
+  }, WORD_LENGTH * 300 + 300);
+}
+
+function evaluateGuess(guess) {
+  const result    = Array(WORD_LENGTH).fill('absent');
+  const targetArr = TARGET.split('');
+  const guessArr  = guess.split('');
+
+  guessArr.forEach((l, i) => {
+    if (l === targetArr[i]) {
+      result[i]    = 'correct';
+      targetArr[i] = null;
+      guessArr[i]  = null;
+    }
+  });
+
+  guessArr.forEach((l, i) => {
+    if (!l) return;
+    const ti = targetArr.indexOf(l);
+    if (ti !== -1) {
+      result[i]    = 'present';
+      targetArr[ti] = null;
+    }
+  });
+
+  return result;
+}
+
+const STATE_PRIORITY = { correct: 3, present: 2, absent: 1 };
+function updateKeyState(letter, state) {
+  const el = keyEl[letter];
+  if (!el) return;
+  const current = el.dataset.state;
+  if (!current || STATE_PRIORITY[state] > STATE_PRIORITY[current]) {
+    el.dataset.state = state;
+  }
+}
+
+function shakeRow(rowIdx) {
+  tiles[rowIdx].forEach(t => {
+    t.classList.add('shake');
+    t.addEventListener('animationend', () => t.classList.remove('shake'), { once: true });
+  });
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.getElementById('toast-container').appendChild(t);
+  setTimeout(() => t.remove(), 1900);
+}
+
+// ── Key magnifier ───────────────────────────────────────────────────────────
+const keyPop = document.getElementById('key-pop');
+let keyPopTimer = null;
+function showKeyPop(btn, letter) {
+  clearTimeout(keyPopTimer);
+  const r = btn.getBoundingClientRect();
+  const w = Math.max(r.width * 1.7, 64), h = Math.max(r.height * 1.3, 72);
+  const left = Math.min(Math.max(r.left + r.width / 2 - w / 2, 4), window.innerWidth - w - 4);
+  keyPop.textContent = letter;
+  keyPop.style.width = w + 'px';
+  keyPop.style.height = h + 'px';
+  keyPop.style.left = left + 'px';
+  keyPop.style.top = Math.max(r.top - h - 8, 4) + 'px';
+  keyPop.style.display = 'flex';
+}
+function hideKeyPop() {
+  clearTimeout(keyPopTimer);
+  keyPopTimer = setTimeout(() => { keyPop.style.display = 'none'; }, 180);
+}
+
+// ── Text-size toggle (remembered on this device) ───────────────────────────
+const BIG_TEXT_KEY = 'alans-wordle-big-text';
+function applyBigText(on) {
+  document.documentElement.classList.toggle('big-text', on);
+  document.getElementById('text-size-btn').setAttribute('aria-pressed', on ? 'true' : 'false');
+  requestAnimationFrame(resizeBoard);
+}
+function toggleBigText() {
+  const on = !document.documentElement.classList.contains('big-text');
+  try { localStorage.setItem(BIG_TEXT_KEY, on ? '1' : '0'); } catch (e) {}
+  applyBigText(on);
+}
+try { if (localStorage.getItem(BIG_TEXT_KEY) === '1') applyBigText(true); } catch (e) {}
+
+function closeIntro() {
+  localStorage.setItem(INTRO_KEY, 'true');
+  document.getElementById('intro-modal').style.display = 'none';
+  requestAnimationFrame(resizeBoard);
+}
+
+// PLACEHOLDER — success messages.
+// Index 0 = solved in 1 guess, index 5 = solved on the last guess.
+const WIN_MESSAGES = [
+  "Genius! Alan is unstoppable! 🏆",
+  "Alan is on FIRE! 🔥",
+  "Magnificent, Alan! 🎉",
+  "Impressive, Alan! ✨",
+  "Great job, Alan! 👏",
+  "Phew! Got there, Alan 😅"
+];
+
+function showEndModal(won) {
+  const modal = document.getElementById('end-modal');
+  document.getElementById('end-answer').textContent = TARGET;
+  document.getElementById('end-meaning').textContent = MEANING;
+
+  if (won) {
+    document.getElementById('end-title').textContent = WIN_MESSAGES[Math.min(currentRow - 1, 5)];
+  } else {
+    document.getElementById('end-title').textContent = "Nice try, Alan! 💪";
+  }
+  modal.style.display = 'flex';
+}
+
+function closeEndModal() {
+  document.getElementById('end-modal').style.display = 'none';
+}
+
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const k = e.key.toUpperCase();
+  if (k === 'BACKSPACE' || k === 'ENTER' || k.startsWith('ARROW') || /^[A-Z]$/.test(k)) e.preventDefault();
+  if (k === 'BACKSPACE') handleKey('⌫');
+  else if (k === 'ENTER') handleKey('ENTER');
+  else if (k === 'ARROWLEFT')  { if (!gameOver && !revealInProgress) moveCursor(-1); }
+  else if (k === 'ARROWRIGHT') { if (!gameOver && !revealInProgress) moveCursor(1); }
+  else if (/^[A-Z]$/.test(k)) handleKey(k);
+});
+</script>
+</body>
+</html>
